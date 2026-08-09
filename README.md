@@ -13,6 +13,13 @@
 
 Boots an iOS simulator, optionally launches an app, and captures screenshots to a folder (feeds ShotFramer). Manual navigation between shots; press Enter to grab each. Stdlib only.
 
+## Screenshot
+
+<!-- Add a screenshot at docs/screenshot.png, then uncomment:
+<p align="center"><img src="docs/screenshot.png" alt="SimShooter screenshot" width="640"></p>
+-->
+_Screenshot coming soon._
+
 ## Installation
 
 Clone the private repository, then run the documented commands from its root. Install any dependencies listed under Requirements.
