@@ -20,13 +20,36 @@ ABOUT = ("\n  SimShooter v1.0\n  Author:  Sudarshan Chaudhari\n  Company: Sudars
          "  © 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n")
 
 
+def fail(msg: str, r=None):
+    detail = (r.stderr or "").strip() if r is not None else ""
+    print(f"  ✗ {msg}" + (f": {detail}" if detail else ""), file=sys.stderr)
+    sys.exit(1)
+
+
 def sim(*args, **kw):
-    return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, **kw)
+    try:
+        return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, **kw)
+    except FileNotFoundError:
+        fail("xcrun not found (install Xcode and its command line tools)")
+
+
+def unique_path(out: Path, i: int) -> Path:
+    stem = f"shot-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{i}"
+    path, n = out / f"{stem}.png", 2
+    while path.exists():
+        path, n = out / f"{stem}-{n}.png", n + 1
+    return path
 
 
 def udid_for(name: str):
     import json
-    data = json.loads(sim("list", "devices", "available", "--json").stdout).get("devices", {})
+    r = sim("list", "devices", "available", "--json")
+    if r.returncode != 0:
+        fail("simctl list failed", r)
+    try:
+        data = json.loads(r.stdout).get("devices", {})
+    except ValueError:
+        fail("simctl list returned invalid JSON")
     for lst in data.values():
         for d in lst:
             if d.get("name") == name:
@@ -43,26 +66,42 @@ def main():
     ap.add_argument("--out", default=str(Path.home() / "Documents" / "SimShots"))
     ap.add_argument("--shots", type=int, default=1)
     a = ap.parse_args()
+    if a.shots < 1:
+        ap.error("--shots must be 1 or more")
 
     udid, state = udid_for(a.device)
     if not udid:
         print(f"device not found: {a.device}"); sys.exit(1)
     if state != "Booted":
-        sim("boot", udid)
+        r = sim("boot", udid)
+        if r.returncode != 0:
+            fail(f"could not boot {a.device}", r)
     subprocess.run(["open", "-a", "Simulator"], check=False)
-    time.sleep(6)
+    r = sim("bootstatus", udid)  # waits until the device has finished booting
+    if r.returncode != 0:
+        fail(f"{a.device} did not finish booting", r)
     if a.bundle:
-        sim("launch", udid, a.bundle)
+        r = sim("launch", udid, a.bundle)
+        if r.returncode != 0:
+            fail(f"could not launch {a.bundle}", r)
         time.sleep(3)
 
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    taken = 0
     for i in range(1, a.shots + 1):
         if a.shots > 1:
             input(f"  navigate to screen {i}/{a.shots}, then press Enter to capture… ")
-        path = out / f"shot-{datetime.now().strftime('%H%M%S')}-{i}.png"
-        sim("io", udid, "screenshot", str(path))
-        print(f"  ✓ {path}")
-    print(f"\n  {a.shots} screenshot(s) → {out}  (feed to ShotFramer)")
+        path = unique_path(out, i)
+        r = sim("io", udid, "screenshot", str(path))
+        if r.returncode == 0 and path.exists():
+            taken += 1
+            print(f"  ✓ {path}")
+        else:
+            detail = (r.stderr or "").strip()
+            print(f"  ✗ screenshot {i} failed" + (f": {detail}" if detail else ""), file=sys.stderr)
+    print(f"\n  {taken}/{a.shots} screenshot(s) → {out}  (feed to ShotFramer)")
+    if taken < a.shots:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
