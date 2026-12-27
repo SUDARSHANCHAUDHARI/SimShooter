@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-sim_shooter.py — SimShooter (SudarshanTechLabs)   [UNVERIFIED — test on your Mac]
+sim_shooter.py — SimShooter (SudarshanTechLabs)
 
 Boots an iOS simulator, optionally launches an app, and captures screenshots to a folder
 (feeds ShotFramer). Manual navigation between shots; press Enter to grab each. Stdlib only.
@@ -17,7 +17,7 @@ from pathlib import Path
 from datetime import datetime
 
 ABOUT = ("\n  SimShooter v1.0\n  Author:  Sudarshan Chaudhari\n  Company: SudarshanTechLabs\n"
-         "  © 2026 SudarshanTechLabs. All rights reserved.\n  sunny.sudarshan@gmail.com\n")
+         "  © 2026 SudarshanTechLabs. MIT License.\n  sunny.sudarshan@gmail.com\n")
 
 
 def fail(msg: str, r=None):
