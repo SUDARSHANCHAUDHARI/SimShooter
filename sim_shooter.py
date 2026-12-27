@@ -57,6 +57,14 @@ def udid_for(name: str):
     return None, None
 
 
+def show_simulator():
+    # Xcode 27 replaced Simulator.app with DeviceHub.app
+    for app in ("Simulator", "DeviceHub"):
+        if subprocess.run(["open", "-a", app], capture_output=True).returncode == 0:
+            return
+    print("  note: could not open the simulator window; the simulator still runs in the background")
+
+
 def main():
     if "--about" in sys.argv:
         print(ABOUT); return
@@ -76,7 +84,7 @@ def main():
         r = sim("boot", udid)
         if r.returncode != 0:
             fail(f"could not boot {a.device}", r)
-    subprocess.run(["open", "-a", "Simulator"], check=False)
+    show_simulator()
     r = sim("bootstatus", udid)  # waits until the device has finished booting
     if r.returncode != 0:
         fail(f"{a.device} did not finish booting", r)
